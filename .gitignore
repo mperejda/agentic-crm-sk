@@ -1,0 +1,15 @@
+# .NET core
+bin/
+obj/
+
+# User secrets and local settings
+.env
+*.user
+appsettings.Development.json
+
+# Visual Studio / VS Code
+.vs/
+.vscode/
+*.suo
+*.userosscache
+*.sln.docstates
