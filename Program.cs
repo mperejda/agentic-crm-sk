@@ -1,6 +1,8 @@
 
 using System;
+using System.IO;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
 using Microsoft.SemanticKernel;
 
 class Program
@@ -18,12 +20,23 @@ class Program
 
         var builder = Kernel.CreateBuilder();
         builder.AddOpenAIChatCompletion(modelId, apiKey);
-        builder.Plugins.AddFromObject(new CrmService(), "CrmPlugin");
         
+        // Register Plugins
+        builder.Plugins.AddFromObject(new CrmService(), "CrmPlugin");
+        builder.Plugins.AddFromObject(new KnowledgeBasePlugin(), "KBPlugin");
+        
+        // Load Prompts
+        var promptsDir = Path.Combine(Directory.GetCurrentDirectory(), "prompts");
+        builder.Plugins.AddFromPromptDirectory(Path.Combine(promptsDir, "CrmAssistant"), "CrmAssistant");
+
         var kernel = builder.Build();
+        
+        // Inject logger (optional but good practice for POC)
+        using var loggerFactory = LoggerFactory.Create(builder => builder.AddConsole().SetMinimumLevel(LogLevel.Warning));
+        
         var agent = new SimpleAgent(kernel);
 
-        Console.WriteLine("Agentic CRM Assistant (Semantic Kernel Powered)");
+        Console.WriteLine("Agentic CRM Assistant (POC 0.1 - Semantic Kernel Powered)");
         Console.WriteLine("Type 'exit' to quit\n");
 
         while (true)

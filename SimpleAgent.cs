@@ -13,11 +13,18 @@ public class SimpleAgent
     {
         _kernel = kernel;
         _chat = kernel.GetRequiredService<IChatCompletionService>();
-        _history = new ChatHistory("You are a helpful CRM assistant. Use the tools provided to manage contacts.");
+        _history = new ChatHistory();
     }
 
     public async Task<string> Handle(string input)
     {
+        // On first run, load the system prompt from the plugin
+        if (_history.Count == 0)
+        {
+            var systemPrompt = await _kernel.InvokeAsync<string>("CrmAssistant", "skprompt");
+            _history.AddSystemMessage(systemPrompt ?? "You are a helpful CRM assistant.");
+        }
+
         _history.AddUserMessage(input);
 
         var settings = new OpenAIPromptExecutionSettings 

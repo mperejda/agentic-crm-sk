@@ -2,7 +2,9 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.IO;
 using System.Linq;
+using System.Text.Json;
 using Microsoft.SemanticKernel;
 
 public class Contact
@@ -14,7 +16,27 @@ public class Contact
 
 public class CrmService
 {
-    private List<Contact> contacts = new List<Contact>();
+    private const string FilePath = "contacts.json";
+    private List<Contact> _contacts;
+
+    public CrmService()
+    {
+        if (File.Exists(FilePath))
+        {
+            var json = File.ReadAllText(FilePath);
+            _contacts = JsonSerializer.Deserialize<List<Contact>>(json) ?? new List<Contact>();
+        }
+        else
+        {
+            _contacts = new List<Contact>();
+        }
+    }
+
+    private void Save()
+    {
+        var json = JsonSerializer.Serialize(_contacts);
+        File.WriteAllText(FilePath, json);
+    }
 
     [KernelFunction]
     [Description("Creates a new contact with name and notes")]
@@ -22,12 +44,9 @@ public class CrmService
         [Description("The name of the contact")] string name,
         [Description("Notes about the contact")] string notes)
     {
-        var contact = new Contact
-        {
-            Name = name,
-            Notes = notes
-        };
-        contacts.Add(contact);
+        var contact = new Contact { Name = name, Notes = notes };
+        _contacts.Add(contact);
+        Save();
         return $"Created contact {name}";
     }
 
@@ -36,7 +55,7 @@ public class CrmService
     public List<Contact> SearchContacts(
         [Description("The text to search for")] string query)
     {
-        return contacts.Where(c => c.Name.Contains(query, StringComparison.OrdinalIgnoreCase)
+        return _contacts.Where(c => c.Name.Contains(query, StringComparison.OrdinalIgnoreCase)
             || c.Notes.Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
     }
 }
