@@ -51,6 +51,20 @@ public class CrmService
     }
 
     [KernelFunction]
+    [Description("Updates an existing contact's notes. Use this when the contact already exists.")]
+    public string UpdateContact(
+        [Description("The exact name of the contact to update")] string name,
+        [Description("The new or additional notes for the contact")] string newNotes)
+    {
+        var contact = _contacts.FirstOrDefault(c => c.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        if (contact == null) return $"Contact {name} not found. Use CreateContact instead.";
+
+        contact.Notes = newNotes;
+        Save();
+        return $"Updated notes for {name}.";
+    }
+
+    [KernelFunction]
     [Description("Searches for contacts matching a query string in name or notes")]
     public List<Contact> SearchContacts(
         [Description("The text to search for")] string query)
